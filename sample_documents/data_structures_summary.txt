@@ -1,0 +1,24 @@
+Chapter 1: Arrays, Linked Lists, and Algorithmic Complexity
+
+Big-O notation characterizes the upper bound of an algorithm's time or space complexity as input size n grows.
+Accessing an element by index in a contiguous array takes O(1) constant time because the memory address is computed directly using base_address + index * element_size.
+Searching for an arbitrary value in an unsorted array takes O(n) linear time in the worst case.
+
+A singly linked list stores elements in nodes where each node contains a data payload and a pointer to the next node.
+Inserting or deleting a node at the head of a singly linked list takes O(1) time, whereas random access to the k-th element requires O(k) traversal time.
+
+Chapter 2: Stacks, Queues, and Hash Tables
+
+A stack follows the Last-In, First-Out (LIFO) discipline. Standard operations push, pop, and peek run in O(1) time. Stacks are used for function call frames, expression evaluation, and depth-first search (DFS).
+
+A queue follows the First-In, First-Out (FIFO) discipline. Standard enqueue and dequeue operations run in O(1) time when implemented with a circular array or doubly linked list. Queues are essential for breadth-first search (BFS) and task scheduling.
+
+A hash table maps keys to array buckets using a hash function. Under a uniform hash function and bounded load factor, average-case lookup, insertion, and deletion take O(1) time, while worst-case collision chaining takes O(n) time.
+
+Chapter 3: Trees, Binary Search Trees, and Sorting
+
+A Binary Search Tree (BST) maintains the invariant that all keys in the left subtree of a node are strictly smaller than the node's key, and all keys in the right subtree are larger.
+In a balanced BST (such as an AVL tree or Red-Black tree), search, insertion, and deletion operate in O(log n) time.
+
+Merge Sort is a divide-and-conquer comparison sort with guaranteed O(n log n) worst-case time complexity and O(n) auxiliary space complexity. Merge Sort is stable, meaning equal elements preserve their relative input order.
+Quick Sort has O(n log n) average-case time complexity and O(n^2) worst-case time complexity when poor pivots are repeatedly chosen, though randomized pivot selection makes worst-case behavior exceedingly rare in practice.

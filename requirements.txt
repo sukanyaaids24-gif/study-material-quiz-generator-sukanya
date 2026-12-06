@@ -1,0 +1,28 @@
+# Core Web & API Frameworks
+streamlit>=1.38.0,<2.0.0
+fastapi>=0.115.0,<1.0.0
+uvicorn>=0.30.0,<1.0.0
+httpx>=0.27.0,<1.0.0
+pydantic>=2.8.0,<3.0.0
+
+# Multi-Agent & Workflow Orchestration
+crewai>=1.0.0,<2.0.0
+langgraph>=1.0.0,<2.0.0
+langchain>=1.0.0,<2.0.0
+langchain-text-splitters>=1.0.0,<2.0.0
+langchain-community>=0.4.0,<1.0.0
+
+# RAG, Embeddings & Document Processing
+chromadb>=1.0.0,<2.0.0
+sentence-transformers>=5.0.0,<7.0.0
+pymupdf>=1.25.0,<2.0.0
+python-docx>=1.1.0,<2.0.0
+
+# LLM Provider & Config
+google-genai>=1.0.0,<3.0.0
+python-dotenv>=1.0.0,<2.0.0
+
+# Utilities & Testing
+pandas>=2.2.0,<4.0.0
+reportlab>=4.2.0,<6.0.0
+pytest>=8.0.0,<10.0.0

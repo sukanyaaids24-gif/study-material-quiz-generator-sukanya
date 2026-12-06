@@ -1,0 +1,278 @@
+{
+  "name": "Study Material & Quiz Generator Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "study-material-generate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook - Generation Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260],
+      "webhookId": "study-material-generate"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/generations/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ subject: $json.body.subject, topics: $json.body.topics, detail_level: $json.body.detail_level || 'standard', difficulty: $json.body.difficulty || 'medium', num_questions: $json.body.num_questions || 5, question_types: $json.body.question_types || ['mcq', 'true_false', 'short_answer'], selected_doc_ids: $json.body.selected_doc_ids || [] }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "HTTP Request - Trigger App Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:8000/api/generations/{{ $json.generation_id }}/n8n-record",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ n8n_execution_id: $execution.id, resume_url: $execution.resumeUrl, status: $json.status, approval_status: $json.approval_status }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "HTTP Request - Record Generation Result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'recorded_awaiting_approval', execution_id: $execution.id, generation_id: $('HTTP Request - Trigger App Workflow').item.json.generation_id, resume_url: $execution.resumeUrl }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 140]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Wait - Human Approval Decision",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [980, 320],
+      "webhookId": "study-material-wait-approval"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "study-material-approve",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Webhook - Direct Approval Event",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [980, 520],
+      "webhookId": "study-material-approve"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-approved-001",
+              "leftValue": "={{ ($json.body && $json.body.approval_status) || $json.approval_status }}",
+              "rightValue": "approved",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0007-4000-8000-000000000007",
+      "name": "IF - Teacher Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1260, 400]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ ($json.body && $json.body.from_email) || $json.from_email || 'sender@example.com' }}",
+        "toEmail": "={{ ($json.body && $json.body.recipient) || $json.recipient || 'recipient@example.com' }}",
+        "subject": "=[Approved Study Pack] {{ ($json.body && $json.body.subject) || $json.subject }}",
+        "emailFormat": "text",
+        "text": "=Approved By: {{ ($json.body && $json.body.approved_by) || $json.approved_by }}\nApproved At: {{ ($json.body && $json.body.approved_at) || $json.approved_at }}\n\n=== STUDY NOTES ===\n{{ ($json.body && $json.body.notes_markdown) || $json.notes_markdown }}\n\n=== QUIZ ===\n{{ ($json.body && $json.body.quiz_text) || JSON.stringify(($json.body && $json.body.quiz) || $json.quiz, null, 2) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0008-4000-8000-000000000008",
+      "name": "Send Email - Approved Material",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1520, 320],
+      "credentials": {
+        "smtp": {
+          "id": "CONFIGURE_SMTP_CREDENTIAL",
+          "name": "SMTP Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/api/email/log",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ generation_id: ($('IF - Teacher Approved?').item.json.body && $('IF - Teacher Approved?').item.json.body.generation_id) || $('IF - Teacher Approved?').item.json.generation_id, recipient: ($('IF - Teacher Approved?').item.json.body && $('IF - Teacher Approved?').item.json.body.recipient) || $('IF - Teacher Approved?').item.json.recipient, subject: '[Approved Study Pack] ' + (($('IF - Teacher Approved?').item.json.body && $('IF - Teacher Approved?').item.json.body.subject) || $('IF - Teacher Approved?').item.json.subject), status: 'delivered', message_id: $json.messageId || '', provider: 'n8n_smtp', n8n_execution_id: $execution.id }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0009-4000-8000-000000000009",
+      "name": "HTTP Request - Record Email Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1780, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:8000/api/generations/{{ ($json.body && $json.body.generation_id) || $json.generation_id }}/n8n-record",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ n8n_execution_id: $execution.id, status: 'rejected_or_skipped', approval_status: ($json.body && $json.body.approval_status) || $json.approval_status }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0010-4000-8000-000000000010",
+      "name": "HTTP Request - Record Rejection",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1520, 520]
+    }
+  ],
+  "connections": {
+    "Webhook - Generation Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Trigger App Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Trigger App Workflow": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Record Generation Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request - Record Generation Result": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Wait - Human Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Human Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "IF - Teacher Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Direct Approval Event": {
+      "main": [
+        [
+          {
+            "node": "IF - Teacher Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Teacher Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Email - Approved Material",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request - Record Rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email - Approved Material": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request - Record Email Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
